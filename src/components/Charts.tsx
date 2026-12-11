@@ -81,6 +81,15 @@ const tri = (color: string) =>
 
 const noDot = () => <g />;
 
+/** 測定値（mg/L）の縦軸：0.05 / 0.1 / 0.2 刻みのきりのいい目盛り */
+function mgTicks(maxV: number): { domain: [number, number]; ticks: number[] } {
+  const step = maxV <= 0.2 ? 0.05 : maxV <= 0.6 ? 0.1 : 0.2;
+  const top = Math.max(step, Math.ceil((maxV + 1e-9) / step) * step);
+  const ticks: number[] = [];
+  for (let v = 0; v <= top + 1e-9; v += step) ticks.push(Math.round(v * 100) / 100);
+  return { domain: [0, top], ticks };
+}
+
 /** グラフ1：消化曲線（全部重ね） */
 export function CurvesChart({
   stats,
@@ -112,7 +121,9 @@ export function CurvesChart({
     });
 
   if (series.length === 0) return <Empty text="測定のある飲酒がまだありません" />;
-  const xMin = Math.min(0, ...series.flatMap((s) => [...s.usable, ...s.faint, ...s.hi].map((p) => p.x)));
+  const all = series.flatMap((s) => [...s.usable, ...s.faint, ...s.hi]);
+  const xMin = Math.min(0, ...all.map((p) => p.x));
+  const yAx = mgTicks(Math.max(showLegalLine ? 0.15 : 0, ...all.map((p) => p.y)));
 
   return (
     <div>
@@ -127,7 +138,7 @@ export function CurvesChart({
             tickFormatter={(v) => `${v}h`}
             label={{ value: basis === 'start' ? '飲み始めからの時間' : '飲み終わりからの時間', position: 'insideBottom', offset: -8, fill: '#94a3b8', fontSize: 11 }}
           />
-          <YAxis type="number" dataKey="y" domain={[0, 'auto']} {...AXIS} tickFormatter={(v) => v.toFixed(2)} />
+          <YAxis type="number" dataKey="y" domain={yAx.domain} ticks={yAx.ticks} {...AXIS} tickFormatter={(v) => v.toFixed(2)} />
           {showLegalLine && (
             <ReferenceLine y={0.15} stroke="#fb7185" strokeDasharray="4 4" strokeOpacity={0.5} label={{ value: '0.15', fill: '#fb7185', fontSize: 10, position: 'right' }} />
           )}
@@ -241,13 +252,14 @@ export function MiniCurve({ stat, upperLimit, height = 160 }: { stat: SessionSta
   const hi = stat.zero.points.filter((p) => p.reason === 'hi').map((p) => ({ x: hoursBetween(origin, p.m.measuredAt), y: upperLimit }));
   const t0 = stat.zero.t0 ? [{ x: hoursBetween(origin, stat.zero.t0), y: 0 }] : [];
   if (usable.length + faint.length + hi.length === 0) return <Empty text="まだ測定がありません" />;
+  const yAx = mgTicks(Math.max(...[...usable, ...faint, ...hi].map((p) => p.y)));
   return (
     <div>
       <ResponsiveContainer width="100%" height={height}>
         <ScatterChart margin={{ top: 8, right: 8, bottom: 4, left: -12 }}>
           <CartesianGrid stroke={GRID} />
           <XAxis type="number" dataKey="x" domain={[0, 'auto']} {...AXIS} tickFormatter={(v) => `${v}h`} />
-          <YAxis type="number" dataKey="y" domain={[0, 'auto']} {...AXIS} tickFormatter={(v) => v.toFixed(2)} />
+          <YAxis type="number" dataKey="y" domain={yAx.domain} ticks={yAx.ticks} {...AXIS} tickFormatter={(v) => v.toFixed(2)} />
           <ReferenceLine y={0} stroke="#22c55e" strokeWidth={2} />
           <Scatter data={usable} line={{ stroke: '#fbbf24', strokeWidth: 2 }} shape={dot('#fbbf24')} isAnimationActive={false} />
           <Scatter data={faint} shape={dot('#fbbf24', { opacity: 0.3 })} isAnimationActive={false} />

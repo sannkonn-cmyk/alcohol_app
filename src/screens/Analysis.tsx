@@ -49,15 +49,13 @@ export default function Analysis() {
       <Card>
         {tab === '1' && (
           <>
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="font-bold">消化曲線（全部重ね）</h2>
-              <div className="w-40">
-                <Segmented
-                  options={[{ value: 'start', label: '飲み始め' }, { value: 'end', label: '飲み終わり' }]}
-                  value={basis}
-                  onChange={(v) => v && setBasis(v)}
-                />
-              </div>
+            <h2 className="mb-2 font-bold">消化曲線（全部重ね）</h2>
+            <div className="mb-2">
+              <Segmented
+                options={[{ value: 'start', label: '飲み始め基準' }, { value: 'end', label: '飲み終わり基準' }]}
+                value={basis}
+                onChange={(v) => v && setBasis(v)}
+              />
             </div>
             <CurvesChart stats={d.stats} basis={basis} showLegalLine={settings.showLegalLine} upperLimit={d.currentChecker?.upperLimitMgL ?? 0.5} />
           </>
